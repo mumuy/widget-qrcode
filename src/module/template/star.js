@@ -1,4 +1,4 @@
-import {drawRightAngle,drawRoundBrick,fillRound,getAPI} from '../method/DrawUtil.js';
+import getAPI from '../method/DrawUtil.js';
 
 export default function(context,data,options){
     let len = data.length;
@@ -6,54 +6,73 @@ export default function(context,data,options){
     let pxWidth = (context.canvas.width-2*margin)/len;
     let x = margin;
     let y = margin;
-    let api = getAPI(data);
-    context.save();
-    context.fillStyle = '#ffffff';
-    context.fillRect(0,0,context.canvas.width,context.canvas.height);
-    context.restore();
-    context.save();
-    context.translate(x,y);
-    context.fillStyle = 'rgb(17,36,67)';
-    for(var i=0;i<len;i++){
-        for(var j=0;j<len;j++){
-            if(api.getValue(i,j)==1){
-                if(api.isPositionPoint(i,j)){
-                    context.fillStyle = 'rgb(17,36,67)';
-                    context.beginPath();
-                    context.arc((i+3.5)*pxWidth,(j+3.5)*pxWidth,3.75*pxWidth,0,2*Math.PI);
-                    context.closePath();
-                    context.fill();
-                    context.fillStyle = '#ffffff';
-                    context.beginPath();
-                    context.arc((i+3.5)*pxWidth,(j+3.5)*pxWidth,2.8*pxWidth,0,2*Math.PI);
-                    context.closePath();
-                    context.fill();
-                    context.fillStyle = 'rgb(17,36,67)';
-                    context.beginPath();
-                    context.arc((i+1)*pxWidth,(j+1)*pxWidth,2.5*pxWidth,0,0.5*Math.PI);
-                    context.arc((i+6)*pxWidth,(j+1)*pxWidth,2.5*pxWidth,0.5*Math.PI,Math.PI);
-                    context.arc((i+6)*pxWidth,(j+5)*pxWidth+pxWidth,2.5*pxWidth,Math.PI,1.5*Math.PI);
-                    context.arc((i+1)*pxWidth,(j+5)*pxWidth+pxWidth,2.5*pxWidth,1.5*Math.PI,2*Math.PI);
-                    context.closePath();
-                    context.fill();
-                    api.setRangeDisabled(i,j,7,7);
-                }else{
-                    if((i+j)%2){
-                        context.beginPath();
-                        context.arc(i*pxWidth,j*pxWidth,0.5*pxWidth,0,0.5*Math.PI);
-                        context.arc(i*pxWidth+pxWidth,j*pxWidth,0.5*pxWidth,0.5*Math.PI,Math.PI);
-                        context.arc(i*pxWidth+pxWidth,j*pxWidth+pxWidth,0.5*pxWidth,Math.PI,1.5*Math.PI);
-                        context.arc(i*pxWidth,j*pxWidth+pxWidth,0.5*pxWidth,1.5*Math.PI,2*Math.PI);
-                        context.closePath();
-                        context.fill();
+    let api = getAPI(context,data,options);
+    let drawItem = function(x,y,pxWidth){
+        let unit = pxWidth*0.6;
+        let unit_p = pxWidth*0.55;
+        context.beginPath();
+        for (let n = 0; n < 5; n++) {
+            context.lineTo(x+Math.cos((18+n*72)/180*Math.PI)*unit+unit_p,y-Math.sin((18+n*72)/180*Math.PI)*unit+unit_p);
+            context.lineTo(x+Math.cos((54+n*72)/180*Math.PI)*0.4*unit+unit_p,y-Math.sin((54+n*72)/180*Math.PI)*0.4*unit+unit_p);
+        }
+        context.closePath();
+        context.fill();
+    };
+    let resourcesMap = {};
+    if(options.foregroundImage){
+        resourcesMap['foregroundImage'] = options.foregroundImage;
+    }
+    if(options.backgroundImage){
+        resourcesMap['backgroundImage'] = options.backgroundImage;
+    }
+    api.imageReady(resourcesMap).then(function(resources){
+        let backgroundColor = options.backgroundColor||'#ffffff';
+        let foregroundColor = options.foregroundColor||'#000000';
+        let colors = foregroundColor.split(',');
+        let color = colors[0];
+        if(!options.foregroundColor&&resources.foregroundImage){
+            color = api.getForegroundImageBrush(resources.foregroundImage);
+        }
+        let innerColor = options.innerColor||colors?.[1]||color;
+        let outerColor = options.outerColor||color;
+        context.save();
+        if(!options.backgroundColor&&resources.backgroundImage){
+            context.drawImage(resources.backgroundImage,0,0,context.canvas.width,context.canvas.height);
+        }else{
+            context.fillStyle = backgroundColor;
+            context.fillRect(0,0,context.canvas.width,context.canvas.height);
+        }
+        context.restore();
+        context.save();
+        context.translate(x,y);
+        for(let i=0;i<len;i++){
+            for(let j=0;j<len;j++){
+                if(api.getValue(i,j)==1){
+                    if(api.isPositionPoint(i,j)==1){
+                        context.fillStyle = innerColor;
+                    }else if(api.isPositionPoint(i,j)==2){
+                        let color = colors[(i+j)%colors.length];
+                        let outerColor = options.outerColor||color;
+                        context.fillStyle = outerColor;
                     }else{
-                        context.beginPath();
-                        context.arc((i+0.5)*pxWidth,(j+0.5)*pxWidth,0.5*pxWidth,0,2*Math.PI);
-                        context.closePath();
-                        context.fill();
+                        let color = colors[(i+j)%colors.length];
+                        if(!options.foregroundColor&&resources.foregroundImage){
+                            color = context.createPattern(resources.foregroundImage,'repeat');
+                        }
+                        context.fillStyle = color;
+                    }
+                    if(api.getRangeTrue(i,j,3,3)){
+                        drawItem(i*pxWidth-0.55*pxWidth,j*pxWidth-0.45*pxWidth,3.8*pxWidth);
+                        api.setRangeDisabled(i,j,3,3);
+                    }else if(api.getRangeTrue(i,j,2,2)){
+                        drawItem(i*pxWidth-0.15*pxWidth,j*pxWidth-0.12*pxWidth,2*pxWidth);
+                        api.setRangeDisabled(i,j,2,2);
+                    }else{
+                        drawItem(i*pxWidth,j*pxWidth,pxWidth);
                     }
                 }
             }
         }
-    }
+        context.restore();
+    });
 };
