@@ -233,7 +233,8 @@ export default function(context,data,options) {
                 let lineWidth = Math.ceil(context.canvas.height/50);
                 context.textAlign = 'center';
                 context.textBaseline = 'middle';
-                context.font = `bold ${fontSize}px 微软雅黑`;
+                // macOS 没有微软雅黑，补上苹方；中文字体名加引号，避免 canvas font 解析失败
+                context.font = `bold ${fontSize}px "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif`;
                 context.lineWidth = lineWidth;
                 context.strokeStyle = options.textStroke||'#ffffff';
                 context.strokeText(options.text,context.canvas.width/2,context.canvas.height/2);

@@ -1,7 +1,6 @@
 :host {
     display: inline-block;
     vertical-align: middle;
-    container-type: inline-size;
     font-family: Arial,Helvetica,"Microsoft Yahei";
     font-size: 14px;
     aspect-ratio: 1;
